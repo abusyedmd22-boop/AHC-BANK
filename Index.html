@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b5d3b" />
+  <title>AHC BANK</title>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <style>
+    :root {
+      --g1: #0b5d3b;
+      --g2: #138a5a;
+      --gold: #d4af37;
+      --bg: #f3f6f4;
+      --card: #ffffff;
+      --text: #16241d;
+      --muted: #5c6f65;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .app { max-width: 440px; margin: 0 auto; min-height: 100vh; background: var(--bg); box-shadow: 0 0 30px rgba(0,0,0,.08); }
+    .header {
+      background: linear-gradient(135deg, var(--g1), var(--g2));
+      color: #fff; padding: 18px 16px 24px; border-bottom: 3px solid var(--gold);
+      border-bottom-left-radius: 22px; border-bottom-right-radius: 22px;
+    }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .brand { font-size: 20px; font-weight: 800; letter-spacing: .5px; }
+    .sub { font-size: 12px; opacity: .9; }
+    .card { background: var(--card); margin: 12px; padding: 14px; border-radius: 16px; box-shadow: 0 4px 14px rgba(0,0,0,.05); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab { flex: 1; padding: 10px; border: 1px solid #d7e2dc; background: #f8faf9; border-radius: 10px; font-weight: 700; cursor: pointer; }
+    .tab.active { background: var(--g1); color: #fff; border-color: var(--g1); }
+    input, select { width: 100%; padding: 11px 12px; margin: 6px 0 10px; border: 1px solid #ccd8d1; border-radius: 10px; font-size: 14px; }
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 12px; background: var(--g1); color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
+    .btn.sec { background: #e8f2ed; color: var(--g1); margin-top: 8px; }
+    .balance { font-size: 26px; font-weight: 800; margin: 6px 0; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px; }
+    .tile {
+      background: #fff; border: 1px solid #e3ece7; border-radius: 14px; padding: 12px 6px;
+      text-align: center; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .tile.admin { border-color: var(--gold); background: #fffdf5; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 50; }
+    .modal { background: #fff; width: 100%; max-width: 400px; border-radius: 16px; padding: 16px; max-height: 88vh; overflow: auto; }
+    video { width: 100%; border-radius: 12px; background: #000; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 99px; font-size: 11px; background: #e7f4ee; color: var(--g1); font-weight: 700; }
+    .tx { border-bottom: 1px solid #eef2f0; padding: 8px 0; font-size: 13px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div id="authView">
+    <div class="header">
+      <div class="brand">AHC BANK</div>
+      <div class="sub">Digital Ledger & Simulator</div>
+    </div>
+    <div class="card">
+      <div class="tabs">
+        <button class="tab active" id="tLogin" onclick="switchTab('login')">Login</button>
+        <button class="tab" id="tSignup" onclick="switchTab('signup')">Create Account</button>
+      </div>
+      <div id="loginBox">
+        <input id="lPhone" placeholder="Mobile (e.g. 01700000000)" />
+        <input id="lPin" type="password" maxlength="4" placeholder="4-digit PIN" />
+        <button class="btn" onclick="login()">Login</button>
+      </div>
+      <div id="signupBox" class="hidden">
+        <input id="sName" placeholder="Full Name" />
+        <input id="sPhone" placeholder="Mobile Number (01XXXXXXXXX)" />
+        <input id="sPin" type="password" maxlength="4" placeholder="Set 4-digit PIN" />
+        <button class="btn" onclick="signup()">Request Account</button>
+      </div>
+      <p class="sub" style="margin-top:10px;">নতুন অ্যাকাউন্ট অ্যাডমিনের অনুমোদনের পর সক্রিয় হবে।</p>
+    </div>
+  </div>
+
+  <div id="dashView" class="hidden">
+    <div class="header">
+      <div class="row">
+        <div>
+          <div class="brand">AHC BANK</div>
+          <div class="sub" id="who"></div>
+        </div>
+        <button class="tab" style="flex:0;padding:7px 12px;" onclick="logout()">Logout</button>
+      </div>
+      <div style="margin-top:14px;">
+        <div class="sub">Available Balance</div>
+        <div class="balance" id="bal">৳0.00</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="tile" onclick="openSend()">Send Money</div>
+      <div class="tile" onclick="openMyQR()">My QR Code</div>
+      <div class="tile" onclick="openScan()">Scan QR</div>
+      <div class="tile" onclick="openRequest('ATM Card')">ATM Card</div>
+      <div class="tile" onclick="openRequest('Cheque Book')">Cheque Book</div>
+      <div class="tile" onclick="openTx()">History</div>
+      <div class="tile admin hidden" id="adminTile" onclick="openAdmin()">Admin Control</div>
+    </div>
+
+    <div class="card">
+      <div class="row"><strong>Recent Activity</strong><span class="badge" id="statusBadge">Active</span></div>
+      <div id="recentTx"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalBox"></div>
+</div>
+
+<script>
+const DB_KEY = 'ahc_bank_db_v1';
+function loadDB() {
+  const raw = localStorage.getItem(DB_KEY);
+  if (raw) return JSON.parse(raw);
+  const init = {
+    users: [{ phone: '01700000000', name: 'AHC Admin', pin: '8492', balance: 50000, role: 'admin', status: 'approved' }],
+    requests
